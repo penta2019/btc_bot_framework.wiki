@@ -20,9 +20,9 @@ $ ln -s /path/to/btc_bot_framework/botfw botfw
 export PYTHONPATH="/path/to/btc_bot_framework:$PYTHONPATH"
 ```
 
-### 方法3: そもそもインストールしない<br>
-プロジェクト内に直接コードを書いて、プロジェクトルートからモジュールとして実行する場合は<br>
-特にインストール作業は必要ありません。<br>
+### 方法3: インストールしない<br>
+プロジェクト内に直接コードを書いて、プロジェクトルートからモジュールとして実行する場合は  
+特にインストール作業は必要ありません。  
 例えば、samples/bitflyer/orderbook.pyなら以下のように実行できます。(\_\_init\_\_.pyが必要かも)
 ```
 $ python3 -m samples.bitflyer.orderbook
@@ -31,14 +31,8 @@ $ python3 -m samples.bitflyer.orderbook
 
 # マニュアル
 ## 概要
-* bin – 実行ファイル
-* botfw – フレームワーク本体: 取引所共通部分のディレクトリ(base)、取引所毎のディレクトリ(bitflyer, bitmex, ...)、etc
-* samples – 実行可能なサンプルプログラム
-* test – TODO
-
 
 ## 定数値一覧
-フレームワーク内で定義されている定数値です。
 ### Order Type
 注文形式。create_order()のtypeに指定する値です。
 * LIMIT (='limit')  
@@ -49,59 +43,80 @@ $ python3 -m samples.bitflyer.orderbook
 ### Order Side
 注文の売り又は買い。create_order()のsideに指定する値です。
 * BUY (='buy')  
-買い注文
+買い注文。
 * SELL (='sell')  
-売り注文
+売り注文。
 
 ### Order State
-* OPEN (='open')
-* CLOSED (='closed')
-* CANCELED (='canceled')
-* WAIT_OPEN (='wait_open')
-* WAIT_CANCEL (='wait_cancel')
+注文クラスのstate変数にセットされる値。
+* OPEN (='open')  
+注文が有効（部分約定含む）である状態。
+* CLOSED (='closed')  
+注文が全て約定した状態。
+* CANCELED (='canceled')  
+注文が失効もしくはキャンセル（部分約定含む）された状態。
+* WAIT_OPEN (='wait_open')  
+注文が送信されて、受付待ちの状態。
+* WAIT_CANCEL (='wait_cancel')  
+注文のキャンセルを送信して、キャンセル待ちの状態。
 
 ### Order Event
-* EVENT_EXECUTION (='execution')
-* EVENT_OPEN (='open')
-* EVENT_OPEN_FAILED (='open_failed')
-* EVENT_CANCEL_FAILED (='cancel_failed')
-* EVENT_CLOSE (='close')
-* EVENT_ERROR (='error')
+注文に変化があった際に通知されるイベントです。
+* EVENT_EXECUTION (='execution')  
+（部分）約定通知。
+* EVENT_OPEN (='open')  
+注文の受付完了。
+* EVENT_CANCEL (='cancel')  
+注文のキャンセル完了。
+* EVENT_OPEN_FAILED (='open_failed')  
+注文の受付失敗。
+* EVENT_CANCEL_FAILED (='cancel_failed')  
+注文のキャンセル失敗。
+* EVENT_CLOSE (='close')  
+注文の全約定によるクローズ。取引所によっては通知されません。
+* EVENT_ERROR (='error')  
+エラー通知。
 
 
-## クラスリファレンス
-### API
-APIクラスはccxtライブラリのラッパークラスで、APIレート制限の方法が異なることを除けばccxtと全く同様の方法で使用することができます。
+## 取引所共通クラス一覧
+各取引所のクラスは共通のベースクラスを継承して以下のように定義されています。  
+{Exchange}の部分はそれぞれの取引所の名称に置き換えて考えてください。  
 
-ccxtではAPIレートを1秒ごとに呼び出せる回数を制限するという方法で制御しますが、本フレームワークでは制御自体は行わず、呼び出し可能と思われるAPI容量を常に内部変数の'capacity'に更新し続けます。
-capacityはAPI呼び出しを1回行う毎に1ずつ減少します。0になった場合、APIの呼び出し回数の猶予がまったくないことを示していますが、フレーワーク側でAPIの呼び出しを制限するといったことは行いません。
+### {Exchange}  
+このクラスは取引所毎に異なるクラスの名称を共通の名前にエイリアスし、初期化処理を共通化するためのものです。  
+例えば、bitflyerの場合、以下のように定義されています。
+```python
+class Bitflyer(ExchangeBase):
+    Api = BitflyerApi
+    Websocket = BitflyerWebsocket
+    OrderManager = BitflyerOrderManager
+    OrderGroupManager = BitflyerOrderGroupManager
+    Trade = BitflyerTrade
+    Orderbook = BitflyerOrderbook
+```
+### {Exchange}Api  
+ccxtを継承したクラスで通常のccxtメソッドに加えて、追加のメソッドとAPIの呼び出し回数を勘定する機能を提供します。  
+このクラスは主に内部で使用されるものなので、apiの余力を確認する以外の目的で参照することは基本的にありません。
 
-したがって、取引所のAPI制限に抵触する可能性のあるロジックを実装する場合、capacityを参照して十分な余裕があることを確認してからAPI呼び出し（注文やキャンセルなど）を行うことが奨励されます。
-API呼び出し回数に余裕がなくなってきた際は、優先度の低いAPI呼び出しを間引くなどの対処をご自身で行ってください。
+### {Exchange}Websocket  
+websocketのコネクションを管理するクラスです。  
+内部で利用するクラスなので直接利用することはありません。
 
-capacityの最大容量や1秒あたりの補充回数は取引所によって異なります。
-たとえば、bitflyerでは最大60回で1秒あたりに1回補充されます。
+### {Exchange}OrderManager  
+内部的に注文を管理するためのクラスです。
 
-APIクラスはccxtにない追加メソッドをいくつか提供しています。
-これらは主に取引所や商品に固有のメソッドで、例えば、現在のポジションを取得するfetch_position()などが含まれます。
+### {Exchange}OrderGroupManager  
+OrderGroupの生成と管理を行うクラスです。
 
-### Websocket
-Websocketクラスは取引所とwebsocketによる接続を行うクラスで、1つのインスタンスあたり1つのコネクションを作成します。
+### {Exchange}PositionGroup
+ポジション管理・損益計算を行うクラスで、OrderGroupの内部で利用されます。
 
-主にwebsocketによるチャンネルの購読を必要とするクラスに引数として渡すためのクラスですが板情報や約定情報のようにユーザー認証を必要としないクラスは、引数にWebsocketが指定されなかった場合、内部で自動的にWebsocketインスタンスを生成します。
+### {Exchange}OrderGroup  
+OrderGroupManagerによって生成されるクラスで、このクラスから注文とキャンセルを行います。
 
-OrderManagerのように認証済みのコネクションを必要とするクラスの場合は認証付きのWebsocketのクラスインスタンスを生成して渡す必要があります。
-認証付きWebsocketは引数にApi keyとApi secretを指定することで作成できます。
-
-### Trade
-Tradeクラスはリアルタイムな約定情報を提供するクラスです。
-約定情報情報は取引所にかかわらず、価格はQuate通貨、枚数はBase通貨で表現されます。
-例えば、BTC/JPYの場合、JPYがQuate通貨でBTCがBase通貨です。
-
-#### メソッド一覧
-* \_\_init\_\_(symbol, ws=None)  
-symbolに取得する約定のシンボルを指定します。
-wsはWebsocketのインスタンスですが省略した場合は、内部で自動的に生成されます。
+### {Exchange}Trade  
+約定情報を提供するクラスです。  
+websocketで受信したデータを予め設定したコールバック関数に約定毎に渡します。  
 * add_callback(cb)  
 約定データを受信した際に呼び出されるコールバック関数（引数: ts, price, size）を指定します。
 コールバック関数は複数追加可能ですが、websocketのスレッドから登録した順に呼び出されるため、ブロッキングする処理は避けてください。
@@ -113,25 +128,18 @@ cb = obj.method
 trade.add_callback(cb)
 
 # trade.remove_callback(obj.method) # これは正常に動作しない
-trade.remove_callback(cb) # 正常にコールバック関数を削除
+trade.remove_callback(cb) # 正常にコールバック関数を削除できる
 ```
 
-### Orderbook
-Orderbookクラスはリアルタイムな板情報を提供するクラスです。
-板情報は取引所にかかわらず、価格はQuate通貨、枚数はBase通貨で表現されます。
-例えば、BTC/JPYの場合、JPYがQuate通貨でBTCがBase通貨です。
-
-#### メソッド一覧
-* \_\_init\_\_(symbol, ws=None)  
-symbolに取得する板のシンボルを指定します。
-wsはWebsocketのインスタンスですが省略した場合は、内部で自動的に生成されます。
-* bids()  
+### {Exchange}Orderbook  
+板情報を提供するクラスです。  
+websocketで受信したデータを買い板(bids)と売り板(asks)に適切にソートして保持します。
+* bids() ! 
 買い板のリスト（正確にはビューオブジェクト）を返します。
 価格が高い順（best bidが先頭）に[price, size]の形式で格納されています。
 * asks()  
-買い板のリスト（正確にはビューオブジェクト）を返します。
+売り板のリスト（正確にはビューオブジェクト）を返します。
 価格が低い順（best askが先頭）に[price, size]の形式で格納されています。
-売り板のリスト
 * add_callback(cb)  
 板が更新された際に呼び出されるコールバック関数（引数なし）を追加します。
 コールバック関数は複数追加可能ですが、websocketのスレッドから登録した順に呼び出されるため、ブロッキングする処理は避けてください。
@@ -139,15 +147,18 @@ wsはWebsocketのインスタンスですが省略した場合は、内部で自
 add_callbackで追加したコールバック関数を削除します。
 メソッド変数はインスタンス経由で参照する度にidが変わるため、コールバック関数として追加したメソッドを後から削除する場合は、予めadd_callbackする際に変数に控えておいてください。
 
-### OrderManager
 
-### OrderGroupManager
+# その他クラス一覧
 
 
 ## 取引所固有の仕様
+### bitbank
 ### bitflyer
 ### binance
 ### bitmex
+### bybit
+### gmocoin
+### liquid
 
 
 # コーディングスタイル

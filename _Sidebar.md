@@ -1,15 +1,19 @@
 ### 目次
 * [インストール](#インストール)
 * [マニュアル](#マニュアル)
-    * 概要
-    * 定数値一覧
-    * クラスリファレンス
-        * Api
-        * Websocket
-        * Trade
-        * Orderbook
-        * OrderManger
-        * OrderGroupManager
-    * 取引所固有の仕様
+    * [概要](#概要)
+    * [定数値一覧](#定数値一覧)
+    * [取引所共通クラス一覧](#取引所共通クラス一覧)
+        * [Exchange](#exchange)
+        * [Api](#exchangeapi)
+        * [Websocket](#exhchangewebsocketwebsocket)
+        * [OrderManager](#exhchangeordermanager)
+        * [OrderGroupManager](#exhchangeordergroupmanager)
+        * [PositionGroup](#exhchangepositiongroup)
+        * [OrderGroup](#exhchangeordergroup)
+        * [Trade](#exhchangetrade)
+        * [Orderbook](#exhchangeorderbook)
+    * [その他クラス一覧](#その他クラス一覧)
+    * [取引所固有の仕様](#取引所固有の仕様)
 * [コーディングスタイル](#コーディングスタイル)
 * [重要な変更点](#重要な変更点)

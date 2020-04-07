@@ -1,8 +1,50 @@
-# まだ書いてる途中！
-# 使い方
-## 概要
-TODO
+# 目次
+* [インストール](#インストール)
+* [マニュアル](#マニュアル)
+* [コーディングスタイル](#コーディングスタイル)
+* [重要な変更点](#重要な変更点)
 
+
+# インストール
+## 方法1: パスの通った場所にシンボリックリンクを貼る(おすすめ)<br>
+少し行儀の悪い方法ですが、おそらく一番トラブルの少ない方法です。
+1. パスの通っている場所を調べる。
+```sh
+$ python3 -c 'import sys; print(sys.path)'
+['', '/usr/lib/python38.zip', '/usr/lib/python3.8', '/usr/lib/python3.8/lib-dynload',
+ '/home/sk/.local/lib/python3.8/site-packages', '/usr/lib/python3.8/site-packages']
+```
+2. どこでも良いので（できれば管理者権限の必要ないディレクトリ）にbotfwのシンボリックリンクを作成。
+```sh
+$ cd /home/sk/.local/lib/python3.8/site-packages  # pip install --user で使われるディレクトリ
+$ ln -s /path/to/btc_bot_framework/botfw botfw
+```
+
+## 方法2: PYTHONPATHにプロジェクトディレクトリを追加<br>
+使用しているシェルの設定ファイル(.bashrc, .zshrc等)にPYTHONPATHを追加します。<br>
+正しい作法ですが、IDEによってはlinterのエラーがでたり、自動補完が効かなかったりします<br>
+```
+export PYTHONPATH="/path/to/btc_bot_framework:$PYTHONPATH"
+```
+
+## 方法3: そもそもインストールしない<br>
+プロジェクト内に直接コードを書いて、プロジェクトルートからモジュールとして実行する場合は<br>
+特にインストール作業は必要ありません。<br>
+例えば、samples/bitflyer/orderbook.pyなら以下のように実行できます。(\_\_init\_\_.pyが必要かも)
+```
+$ python3 -m samples.bitflyer.orderbook
+```
+
+
+# マニュアル
+## プロジェクトファイル構成
+* bin – 実行ファイル
+* botfw – フレームワーク本体: 取引所共通部分のディレクトリ(base)、取引所毎のディレクトリ(bitflyer, bitmex, ...)、etc
+* samples – 実行可能なサンプルプログラム
+* test – TODO
+
+## クラス一覧
+### 取引所
 * Api
 * Websocket
 * OrderManager
@@ -68,10 +110,10 @@ symbolに取得する板のシンボルを指定します。
 wsはWebsocketのインスタンスですが省略した場合は、内部で自動的に生成されます。
 * bids()  
 買い板のリスト（正確にはビューオブジェクト）を返します。
-リストは内部から価格が高い順（best bidが先頭）に[price, size]で格納されています。
+価格が高い順（best bidが先頭）に[price, size]の形式で格納されています。
 * asks()  
 買い板のリスト（正確にはビューオブジェクト）を返します。
-リストは内部から価格が低い順（best askが先頭）に[price, size]で格納されています。
+価格が低い順（best askが先頭）に[price, size]の形式で格納されています。
 売り板のリスト
 * add_callback(cb)  
 板が更新された際に呼び出されるコールバック関数（引数なし）を追加します。
@@ -87,48 +129,41 @@ add_callbackで追加したコールバック関数を削除します。
 
 ### Order Type
 注文形式。create_order()のtypeに指定する値です。
-* LIMIT (limit)  
+* LIMIT (='limit')  
 指値注文。priceで価格を指定してください。
-* MARKET (market)  
+* MARKET (='market')  
 成行注文。priceは不要です。
 
 ### Order Side
 注文の売り又は買い。create_order()のsideに指定する値です。
-* BUY (buy)  
+* BUY (='buy')  
 買い注文
-* SELL (sell)  
+* SELL (='sell')  
 売り注文
 
 ### Order State
-* OPEN (open)
-* CLOSED (closed)
-* CANCELED (canceled)
-* WAIT_OPEN (wait_open)
-* WAIT_CANCEL (wait_cancel)
+* OPEN (='open')
+* CLOSED (='closed')
+* CANCELED (='canceled')
+* WAIT_OPEN (='wait_open')
+* WAIT_CANCEL (='wait_cancel')
 
 ### Order Event
-* EVENT_EXECUTION (execution)
-* EVENT_OPEN (open)
-* EVENT_OPEN_FAILED (open_failed)
-* EVENT_CANCEL_FAILED (cancel_failed)
-* EVENT_CLOSE (close)
-* EVENT_ERROR (error)
+* EVENT_EXECUTION (='execution')
+* EVENT_OPEN (='open')
+* EVENT_OPEN_FAILED (='open_failed')
+* EVENT_CANCEL_FAILED (='cancel_failed')
+* EVENT_CLOSE (='close')
+* EVENT_ERROR (='error')
 
-# 取引所固有の仕様
+## 取引所固有の仕様
 TODO
-## bitflyer
-## binance
-## bitmex
+### bitflyer
+### binance
+### bitmex
 
-# プロジェクト構成
-* bin – 実行ファイル
-* botfw – フレームワーク本体: 取引所共通部分のディレクトリ(base)、取引所毎のディレクトリ(bitflyer, bitmex, ...)、etc
-* samples – 実行可能なサンプルプログラム
-* test – TODO
 
-![クラス構成](https://docs.google.com/drawings/d/e/2PACX-1vQ-_dnl_sqlpbMiK-RdnFiqHG1rWjP6kFax4v6OA9OkTGxKJn1kwFcKpmnjidZ6SDdw8qk4NiTMEOAp/pub?w=818&h=711)
-
-# コーディングのスタイルとポリシー
+# コーディングスタイル
 * 多少コードが冗長になる場合でも、基本的には設計上の正しさを優先します。
 * フレームワーク部分（botfw）については以下の規則を適用します。
     * pep8に準拠。ただし__init__.pyは例外
@@ -142,3 +177,21 @@ TODO
 * メソッド名の英単語は省略しませんが、変数名、及び引数名は意味の分かる範囲内で自由に省略します。
 * 日本語部分（サンプルコード、README）を含め、全角スペース全面禁止
 
+
+# 重要な変更点
+commit 161 (9537ca0a8404e68d4021eac02c86d675492e0545) ----------
+
+* 注文・キャンセルを非同期（デフォルト）に変更。同期はsync=Trueを引数に渡す。
+* simulation mode 実装
+* liquid 追加
+* OrderGroupの注文一覧(orders)を削除。代わりにget_orders()を追加。
+* 変数名commissionをfeeに変更。手数料周りの実装を共通化。
+
+commit 217 (6667332febf181d03ad7f77f15600de9f82a6bb8) ----------
+
+* bitflyer web注文API 削除
+
+commit 251 (b453d933ee80907ff7bfec3b18894f63088d69ae) ----------
+
+<!-- # クラス構成図
+![クラス構成](https://docs.google.com/drawings/d/e/2PACX-1vQ-_dnl_sqlpbMiK-RdnFiqHG1rWjP6kFax4v6OA9OkTGxKJn1kwFcKpmnjidZ6SDdw8qk4NiTMEOAp/pub?w=818&h=711) -->

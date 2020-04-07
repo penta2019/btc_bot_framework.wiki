@@ -31,7 +31,35 @@ $ python3 -m samples.bitflyer.orderbook
 
 # マニュアル
 ## 概要
+TODO
 
+## 約定情報
+TODO
+
+## 板情報
+TODO
+
+## 注文管理
+TODO
+
+## 各取引所固有の仕様
+### bitbank
+TODO
+### bitflyer
+TODO
+### binance
+TODO
+### bitmex
+TODO
+### bybit
+TODO
+### gmocoin
+TODO
+### liquid
+TODO
+
+
+# リファレンス
 ## 定数値一覧
 ### Order Type
 注文形式。create_order()のtypeに指定する値です。
@@ -148,17 +176,7 @@ add_callbackで追加したコールバック関数を削除します。
 メソッド変数はインスタンス経由で参照する度にidが変わるため、コールバック関数として追加したメソッドを後から削除する場合は、予めadd_callbackする際に変数に控えておいてください。
 
 
-# その他クラス一覧
-
-
-## 取引所固有の仕様
-### bitbank
-### bitflyer
-### binance
-### bitmex
-### bybit
-### gmocoin
-### liquid
+## その他クラス一覧
 
 
 # コーディングスタイル

@@ -41,12 +41,51 @@ $ python3 -m samples.bitflyer.orderbook
 * samples/simple_bot.py 簡単なbot。あくまで使い方を確認する用。
 * samples/bitlyfer/trade.py 約定データを取得して表示します。
 * samples/bitflyer/orderbook.py 板情報を取得して表示します。
-<br>
-trade及びorderbookの利用方法はtest_trade()とtest_orderbook()を参照してください。
-それぞれ 'botfw/base/trade.py' と 'botfw/base/orderbook.py' 内にあります。
+
+trade.pyとorderbook.pyで利用されているtest_trade()とtest_orderbook()は
+それぞれ'botfw/base/trade.py'と'botfw/base/orderbook.py'内にあります。
+
+## 初期化
+ログ情報はすべてlogging（標準ライブラリ）から出力されるので、
+はじめにロガーの初期化を行ってください。  
+ログフォーマットに拘りがなければ、setup_logger()で必要最低限の設定を行えます。
+
+```python
+import logging
+import botfw
+
+botfw.setup_logger(logging.INFO)
+log = logging.getLogger('MyLogger')
+log.info('Hello!')
+```
 
 ## 約定情報
-TODO
+対象の取引所のクラスを生成して、create_trade()に取得したい通貨ペアのシンボルを渡すことでTradeクラスが生成されます。  
+Tradeは約定情報を受け取るとadd_callback()で設定されたコールバック関数を呼び出します。  
+引数は前から順にts(タイムスタンプ), price(価格), size(約定サイズ)です。  
+```python
+# Bitflyerの'FX_BTC_JPY'を取得する例
+bitflyer = botfw.Bitflyer()
+trade = bitflyer.create_trade('FX_BTC_JPY')
+trade.add_callback(lambda ts, price, size: print(ts, price, size))
+input() # 入力待機してプログラムが終了するのを防ぐ
+```
+* 注意点1  
+概要にもありますが、通貨ペアのシンボルはccxtに準拠します。例えば、Bitmexの'XBTUSD'は'BTC/USD'になります。  
+ccxtが対応していない取引所、または通貨ぺアについては取引所の表記に従います。
+* 注意点2  
+コールバック関数は別スレッド（受信用のスレッド）から呼び出されるため、関数内部で長時間ブロッキングするような処理は避けてください。  
+* 注意点3  
+約定サイズは取引所の仕様に関わらず、Base通貨のサイズになります。  
+例えば、Bitmexの'BTC/USD'のサイズはQuote通貨(USD)で配信されていますが、Base通貨(BTC)に変換されます。
+
+create_trade()はTradeクラスの無駄な複製を防ぐためのものです。  
+以下のように取引所クラスを生成せずに直接Tradeクラスを生成しても問題ありません。
+```
+trade = botfw.Bitflyer.Trade('FX_BTC_JPY')
+```
+
+コールバック関数は複数の追加・削除が可能です。[参考](#exchangetrade)
 
 ## 板情報
 TODO
@@ -156,24 +195,24 @@ OrderGroupManagerによって生成されるクラスで、このクラスから
 
 ### {Exchange}Trade  
 約定情報を提供するクラスです。  
-websocketで受信したデータを予め設定したコールバック関数に約定毎に渡します。  
+受信したデータを予め設定したコールバック関数に約定毎に渡します。  
 * add_callback(cb)  
-約定データを受信した際に呼び出されるコールバック関数（引数: ts, price, size）を指定します。
-コールバック関数は複数追加可能ですが、websocketのスレッドから登録した順に呼び出されるため、ブロッキングする処理は避けてください。
+約定データを受信した際に呼び出されるコールバック関数（引数: ts, price, size）を指定します。  
+コールバック関数は複数追加した場合、登録した順に呼び出されます。
 * remove_callback(cb)  
-add_callbackで追加したコールバック関数を削除します。
-メソッド変数はインスタンス経由で参照する度にidが変わるため、コールバック関数として追加したメソッドを後から削除する場合は、予めadd_callbackする際に変数に控えておいてください。
+add_callbackで追加したコールバック関数を削除します。  
+メソッドはインスタンス経由で参照する度にidが変わるため、コールバック関数として追加したメソッドを後から削除する場合は、予めadd_callbackに渡す前に変数に控えておいてください。
 ```python
 cb = obj.method
 trade.add_callback(cb)
 
-# trade.remove_callback(obj.method) # これは正常に動作しない
+# trade.remove_callback(obj.method) # エラー
 trade.remove_callback(cb) # 正常にコールバック関数を削除できる
 ```
 
 ### {Exchange}Orderbook  
 板情報を提供するクラスです。  
-websocketで受信したデータを買い板(bids)と売り板(asks)に適切にソートして保持します。
+受信したデータを買い板(bids)と売り板(asks)に適切にソートして保持します。
 * bids() ! 
 買い板のリスト（正確にはビューオブジェクト）を返します。
 価格が高い順（best bidが先頭）に[price, size]の形式で格納されています。

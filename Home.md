@@ -88,7 +88,23 @@ trade = botfw.Bitflyer.Trade('FX_BTC_JPY')
 コールバック関数は複数の追加・削除が可能です。[参考](#exchangetrade)
 
 ## 板情報
-TODO
+基本的には約定情報と同じですが、取得したデータを内部に保持するという点で異なります。  
+買い板、売り板の参照はそれぞれbids(), asks()で取得でき、現在価格に近い順に（best bid, best askが先頭）[price, size]のリスト（ビューオブジェクト）で保存されています。  
+コールバック関数は板情報が更新されたことを知らせるためのものであり、特に設定は必要ありません。  
+約定情報の注意点1,2,3が同様に当てはまるのでご注意ください。
+
+```python
+# Bitflyerの'FX_BTC_JPY'を取得する例
+bitflyer = botfw.Bitflyer()
+orderbook = bitflyer.create_orderbook('FX_BTC_JPY')
+# orderbook.add_callback(lambda: print('updated'))
+while True:
+    for price, size in orderbook.bids()[:5]:
+        print('bid', price, size)
+    for price, size in orderbook.asks()[:5]:
+        print('ask', price, size)
+    time.sleep(1)
+```
 
 ## 注文管理
 TODO
@@ -228,6 +244,7 @@ add_callbackで追加したコールバック関数を削除します。
 
 
 ## その他クラス一覧
+TODO
 
 
 # コーディングスタイル

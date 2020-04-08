@@ -31,7 +31,19 @@ $ python3 -m samples.bitflyer.orderbook
 
 # マニュアル
 ## 概要
-TODO
+定数値(の内部値)はccxtとの一貫性や親和性のため取引所固有の値ではなく、ccxtに準拠しています。
+* 'FX_BTC_JPY'(bitflyer) -> 'FX_BTC_JPY'(ccxt)
+* 'BTC_JPY(bitflyer) -> 'BTC/JPY'(ccxt)
+* 'BUY'(bitflyer), 'Buy'(bitmex), 'BUY'(binance) -> 'buy'(ccxt)
+* 'LIMIT'(bitflyer), 'Limit'(bitmex), 'LIMIT'(binance) -> 'limit'(ccxt)
+
+具体的な実装例はsamples内のファイルを参照してください。
+* samples/simple_bot.py 簡単なbot。あくまで使い方を確認する用。
+* samples/bitlyfer/trade.py 約定データを取得して表示します。
+* samples/bitflyer/orderbook.py 板情報を取得して表示します。
+<br>
+trade及びorderbookの利用方法はtest_trade()とtest_orderbook()を参照してください。
+それぞれ 'botfw/base/trade.py' と 'botfw/base/orderbook.py' 内にあります。
 
 ## 約定情報
 TODO

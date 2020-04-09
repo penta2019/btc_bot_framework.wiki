@@ -109,6 +109,9 @@ while True:
 ## 注文管理
 TODO
 
+## エラー処理
+TODO
+
 ## 各取引所固有の仕様
 ### bitbank
 TODO

@@ -107,6 +107,55 @@ while True:
 ```
 
 ## 注文管理
+
+### アカウントの初期化
+取引所クラスを生成して、init_account()メソッドにccxt同様のフォーマットでapi_keyとapi_secretを渡します。
+この関数は内部でccxtの初期化、注文イベント用のwebsocketの認証などを行い以下の4つの変数を生成します。
+* [api](#exchangeapi)  
+ccxt apiにapiカウントの機能を付け加えたクラスです。
+* [websocket](#exchangewebsocket)  
+認証済みのwebsocket。注文イベントの受信用。
+* [order_manager](#exchangeordermanager)  
+注文イベントの処理を行うクラス。基本的に直接利用することはありません。
+* [order_group_manager](#exchangeordergroupmanager)  
+注文グループを生成・管理するためのクラス。
+
+次に、order_group_manager.create_order_group()に通貨シンボルとグループ名（任意の名称）を渡してorder_groupを生成します。  
+order_groupは注文をグルーピングするためのクラスで同一のシンボルに対しても複数作成することができます。  
+これは日本の取引所のように複数アカウントを持つことが難しい取引所において複数のロジックを実行する際に有用です。  
+注文、キャンセル、ポジション・（未実現）損益の確認はorder_groupを通して行います。
+また、注文オブジェクト・ポジション情報の更新は注文イベント受信用のスレッドから非同期に行われます。
+
+```python
+bitflyer = botfw.Bitflyer()
+bitflyer.init_account({
+    'apiKey': 'YOUR_API_KEY',
+    'secret': 'YOUR_API_SECRET',
+})
+api = bitflyer.api
+ogm = bitflyer.order_group_manager
+# trade = bitflyer.create_trade('FX_BTC_JPY')
+# orderbook = bitflyer.create_orderbook('FX_BTC_JPY')
+
+og = ogm.create_order_group('FX_BTC_JPY', 'group_name_1')
+og.set_order_log(logging.getLogger('group_name_1'))  # 自動で注文・キャンセルのログを表示
+```
+
+### 注文・キャンセル
+
+```
+order = og.create_order('limit', 'buy', 0.01, price=700000)
+print(order)
+```
+
+```
+og.cancel_order(order)
+```
+
+### ポジション・(未実現)損益
+TODO
+
+### ポジションの不整合の自動修復
 TODO
 
 ## エラー処理
@@ -179,6 +228,42 @@ TODO
 ## 取引所共通クラス一覧
 各取引所のクラスは共通のベースクラスを継承して以下のように定義されています。  
 {Exchange}の部分はそれぞれの取引所の名称に置き換えて考えてください。  
+
+
+### Order
+TODO
+* symbol
+* type
+* side
+* amount
+* price
+* params
+
+TODO
+* id
+* filled
+* state
+* state_ts
+* trade_ts
+* open_ts
+* close_ts
+* editing
+* external
+
+TODO
+* group_name
+* event_cb
+
+### OrderEvent
+TODO
+* id
+* ts
+* type
+* price
+* size
+* fee
+* message
+* info
 
 ### {Exchange}  
 このクラスは取引所毎に異なるクラスの名称を共通の名前にエイリアスし、初期化処理を共通化するためのものです。  

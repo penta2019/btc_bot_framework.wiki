@@ -141,12 +141,33 @@ og = ogm.create_order_group('FX_BTC_JPY', 'group_name_1')
 og.set_order_log(logging.getLogger('group_name_1'))  # 自動で注文・キャンセルのログを表示
 ```
 
-### 注文・キャンセル
+### 注文
+order_groupからcreate_orderを呼び出すことで注文を行います。  
+引数は前から順に以下の通りで、sync以外の引数はすべてそのままccxtのcreate_orderに渡されます。
+
+* type  
+注文タイプ。 'limit'または'market'
+* side  
+売買の向き。 'buy'または'sell'
+* size  
+注文サイズ。
+* price  
+注文価格。(type='limit'の場合のみ)
+* params  
+追加オプション
+* sync  
+注文を同期で行うかどうか。Trueにすると呼び出されたスレッドに同期して注文を行います。
+デフォルトではFalseで非同期で注文が行われます。
+
+返り値は[注文オブジェクト(Order)](#order)です。
 
 ```
-order = og.create_order('limit', 'buy', 0.01, price=700000)
+order = og.create_order('limit', 'buy', 0.01, 700000)
 print(order)
 ```
+
+### キャンセル
+create_orderが返す注文オブジェクトをorder_group.cancel_order()に渡します。
 
 ```
 og.cancel_order(order)

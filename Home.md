@@ -16,7 +16,7 @@ $ ln -s /path/to/btc_bot_framework/botfw botfw
 ### 方法2: PYTHONPATHにプロジェクトディレクトリを追加<br>
 使用しているシェルの設定ファイル(.bashrc, .zshrc等)にPYTHONPATHを追加します。<br>
 正しい作法ですが、IDEによってはlinterのエラーがでたり、自動補完が効かなかったりします<br>
-```
+```sh
 export PYTHONPATH="/path/to/btc_bot_framework:$PYTHONPATH"
 ```
 
@@ -24,7 +24,7 @@ export PYTHONPATH="/path/to/btc_bot_framework:$PYTHONPATH"
 プロジェクト内に直接コードを書いて、プロジェクトルートからモジュールとして実行する場合は  
 特にインストール作業は必要ありません。  
 例えば、samples/bitflyer/orderbook.pyなら以下のように実行できます。(\_\_init\_\_.pyが必要かも)
-```
+```sh
 $ python3 -m samples.bitflyer.orderbook
 ```
 
@@ -81,7 +81,7 @@ ccxtが対応していない取引所、または通貨ぺアについては取�
 
 create_trade()はTradeクラスの無駄な複製を防ぐためのものです。  
 以下のように取引所クラスを生成せずに直接Tradeクラスを生成しても問題ありません。
-```
+```python
 trade = botfw.Bitflyer.Trade('FX_BTC_JPY')
 ```
 
@@ -123,7 +123,7 @@ ccxt apiにapiカウントの機能を付け加えたクラスです。
 次に、order_group_manager.create_order_group()に通貨シンボルとグループ名（任意の名称）を渡してorder_groupを生成します。  
 order_groupは注文をグルーピングするためのクラスで同一のシンボルに対しても複数作成することができます。  
 これは日本の取引所のように複数アカウントを持つことが難しい取引所において複数のロジックを実行する際に有用です。  
-注文、キャンセル、ポジション・（未実現）損益の確認はorder_groupを通して行います。
+注文、キャンセル、ポジション・（未実現）損益の確認はorder_groupを通して行います。  
 また、注文オブジェクト・ポジション情報の更新は注文イベント受信用のスレッドから非同期に行われます。
 
 ```python
@@ -159,17 +159,39 @@ order_groupからcreate_orderを呼び出すことで注文を行います。
 注文を同期で行うかどうか。Trueにすると呼び出されたスレッドに同期して注文を行います。
 デフォルトではFalseで非同期で注文が行われます。
 
-返り値は[注文オブジェクト(Order)](#order)です。
-
-```
+```python
 order = og.create_order('limit', 'buy', 0.01, 700000)
 print(order)
 ```
 
-### キャンセル
-create_orderが返す注文オブジェクトをorder_group.cancel_order()に渡します。
+返り値は[注文オブジェクト(Order)](#order)で、注文を管理する上で重要なのは以下の2つです。
+* state  
+[Order State](#order-state)のいずれかの値で、注文の状態を表します。
+* state_ts  
+stateが最後に変更されたタイムスタンプ。
 
+stateは発注直後はWAIT_OPENになりますが、受付が正常に完了した場合OPENとなり、約定後はCLOSEDになります。
+注文受付に失敗した場合、または途中（部分約定を含む）でキャンセルされた場合は、CANCELEDとなります。
+
+非同期注文（デフォルト）では注文エラーが発生した際に注文スレッドから例外を補足することはできません。  
+注文エラーが発生したか知りたい場合はstateがCANCELEDでidがNoneになっているかどうかを確認してください。  
+エラー内容自体はログに表示されるため、エラー原因を後から特定する上ではこれで十分です。  
+どうしてもエラーの内容（エラーコード）を注文スレッドから知りたい場合は、同期注文(sync=True)にした上で例外を補足してください。
+
+```python
+try:
+    order = og.create_order('limit', 'buy', 0.01, 700000, sync=True)
+except Exception as e:
+    print(e)
 ```
+
+### キャンセル
+create_orderが返す注文オブジェクトをorder_group.cancel_order()に渡します。  
+注文と同様にデフォルトでは非同期でキャンセルを行います。  
+stateはキャンセルが完了するまでの間WAIT_CANCELになり、キャンセル完了後はCANCELEDになりますが、
+「キャンセルに失敗して再度OPENになる場合」や「キャンセル完了前に全約定によりCLOSEDになる場合」があることに注意してください。
+
+```python
 og.cancel_order(order)
 ```
 
@@ -249,7 +271,6 @@ TODO
 ## 取引所共通クラス一覧
 各取引所のクラスは共通のベースクラスを継承して以下のように定義されています。  
 {Exchange}の部分はそれぞれの取引所の名称に置き換えて考えてください。  
-
 
 ### Order
 TODO
@@ -385,6 +406,10 @@ commit 217 (6667332febf181d03ad7f77f15600de9f82a6bb8) ----------
 * bitflyer web注文API 削除
 
 commit 251 (b453d933ee80907ff7bfec3b18894f63088d69ae) ----------
+
+* メソッド名変更: create_basics -> init_account
+
+commit 262 (a875b395cedb4e52dec09446233cc68ad3c3e6eb) --------
 
 <!-- # クラス構成図
 ![クラス構成](https://docs.google.com/drawings/d/e/2PACX-1vQ-_dnl_sqlpbMiK-RdnFiqHG1rWjP6kFax4v6OA9OkTGxKJn1kwFcKpmnjidZ6SDdw8qk4NiTMEOAp/pub?w=818&h=711) -->

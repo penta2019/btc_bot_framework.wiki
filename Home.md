@@ -46,8 +46,7 @@ trade.pyとorderbook.pyで利用されているtest_trade()とtest_orderbook()�
 それぞれ'botfw/base/trade.py'と'botfw/base/orderbook.py'内にあります。
 
 ## 初期化
-ログ情報はすべてlogging（標準ライブラリ）から出力されるので、
-はじめにロガーの初期化を行ってください。  
+ログ情報はすべてlogging（標準ライブラリ）から出力されるので、はじめにロガーの初期化を行ってください。  
 ログフォーマットに拘りがなければ、setup_logger()で必要最低限の設定を行えます。
 
 ```python
@@ -198,13 +197,52 @@ og.cancel_order(order)
 ```
 
 ### ポジション・(未実現)損益
-TODO
+ポジションと損益の情報はorder_groupないのposition_groupを参照してください。  
+
+```python
+pg = og.position_group
+print(pg.position, pg.average_price)
+print(pg.pnl, pg.unrealized_pnl, pg.fee)
+```
+
+ポジション情報はdecimalクラスを使って計算された浮動小数点の有効桁数内において正確な値(float)ですが、
+一方で損益(pnl)は平均約定価格を追跡して計算される値であり、サーバー側のポジション単位の計算とは異なるため正確な値ではありません。  
+また計算上の都合からposition=0である場合はaverage_price=1となることに注意してください。  
+ポジションサイズの通貨は取引所の仕様に従いますが、一方で（未実現）損益は取引所の仕様とは無関係に常にQUOTE通貨で計算されます。
+例えば、
+* bitflyerの'FX_BTC_JPY'ではポジションはBASE通貨(BTC)、損益はQUOTE通貨(JPY)
+* bitmexの'BTC/USD'ではポジションはQUOTE通貨(USD)、損益はQUOTE通貨(USD)
+
+となります。
+
 
 ### ポジションの不整合の自動修復
-TODO
+注文イベントによるポジションの計算はwebsocketの切断やサーバー側のエラーなどにより、ごく稀に実際のポジションと誤差を生じる場合があります。  
+そのため一定時間おきにREST API経由でポジションを取得して誤差が生じていないかを確認して、自動的に誤差を修正する機能を提供しています（デフォルトでは無効）。  
+修正はサーバー側のポジションがローカルで管理してるポジションと一致するように成行注文を出して行います。  
 
-## エラー処理
-TODO
+設定を有効化するにはposition_group_manager.set_position_sync_conf()を利用してください。  
+
+```python
+ogm.set_position_sync_config('FX_BTC_JPY', 0.01, 1.00)
+```
+
+引数は前から順に以下の様になります。
+* symbol  
+監視対象となる通貨のシンボル。
+* min_size
+常に取引所の最小注文サイズにしてください。
+* max_size
+注文の最大サイズ。誤差が大きい場合のこのサイズ以下に複数の成行注文に分割されます。
+
+
+誤差を検知した場合警告ログを表示しますがすぐに修正は行わず、再度確認を行った際に誤差が一致した場合にのみ修正を行います。
+これはポジション確認のタイミング次第で実際には誤差が生じていないにもかかわらず誤差が生じていると誤認して、
+不要な注文を出してしまうことを防ぐための仕様です。
+
+### 注文の速度制限
+
+### 注文のシミュレーション
 
 ## 各取引所固有の仕様
 ### bitbank
@@ -275,7 +313,7 @@ TODO
 {Exchange}の部分はそれぞれの取引所の名称に置き換えて考えてください。  
 
 ### Order
-TODO
+引数用フィールド
 * symbol
 * type
 * side
@@ -283,7 +321,7 @@ TODO
 * price
 * params
 
-TODO
+注文管理用フィールド
 * id
 * filled
 * state
@@ -294,7 +332,7 @@ TODO
 * editing
 * external
 
-TODO
+注文グループ用フィールド
 * group_name
 * event_cb
 
@@ -361,7 +399,7 @@ trade.remove_callback(cb) # 正常にコールバック関数を削除できる
 ### {Exchange}Orderbook  
 板情報を提供するクラスです。  
 受信したデータを買い板(bids)と売り板(asks)に適切にソートして保持します。
-* bids() ! 
+* bids()  
 買い板のリスト（正確にはビューオブジェクト）を返します。
 価格が高い順（best bidが先頭）に[price, size]の形式で格納されています。
 * asks()  

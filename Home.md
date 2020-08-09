@@ -144,19 +144,19 @@ og.set_order_log(logging.getLogger('group_name_1'))  # 自動で注文・キャ�
 order_groupからcreate_orderを呼び出すことで注文を行います。  
 引数は前から順に以下の通りで、sync以外の引数はすべてそのままccxtのcreate_orderに渡されます。
 
-* type  
+* type: str  
 注文タイプ。 'limit'または'market'
-* side  
+* side: str  
 売買の向き。 'buy'または'sell'
-* size  
+* amount: float  
 注文サイズ。
-* price  
+* price: float = None  
 注文価格。(type='limit'の場合のみ)
-* params  
+* params: dict = {}  
 追加オプション
-* sync  
-注文を同期で行うかどうか。Trueにすると呼び出されたスレッドに同期して注文を行います。
-デフォルトではFalseで非同期で注文が行われます。
+* sync: bool = False  
+Trueの場合、レスポンスがあるまで関数内でブロッキングします。
+Falseの場合、レスポンスを待たずにWAIT_OPEN状態の注文オブジェクトを返却します。
 
 ```python
 order = og.create_order('limit', 'buy', 0.01, 700000)
@@ -185,6 +185,30 @@ try:
 except Exception as e:
     print(e)
 ```
+
+
+### 注文の変更
+liquidやbybitなどの一部の取引所では注文を行った後から、数量や指値価格を変更することができます。
+
+* order: Order  
+変更したい注文オブジェクト(create_orderが返すオブジェクト)
+* amount: float = None  
+注文サイズ。変更しない場合省略可
+* price: float = None  
+注文価格。変更しない場合省略可
+* params: dict = {}  
+追加オプション
+* sync: bool = False  
+Trueの場合、レスポンスがあるまで関数内でブロッキングします。
+Falseの場合、レスポンスを待たずに関数を抜けます。この時、リクエストが返ってくるまで間、editingフラグがTrueになるので、重複して注文変更のリクエストを送らないように注意してください。
+
+
+取引所が注文の変更に対応しているかどうかは以下のように確認できます。
+```
+import ccxt
+ccxt.liquid().has['editOrder']
+```
+
 
 ### キャンセル
 create_orderが返す注文オブジェクトをorder_group.cancel_order()に渡します。  

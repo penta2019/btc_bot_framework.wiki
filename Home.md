@@ -153,7 +153,8 @@ og.set_order_log(logging.getLogger('group_name_1'))  # 自動で注文・キャ�
 * price: float = None  
 注文価格。(type='limit'の場合のみ)
 * params: dict = {}  
-追加オプション
+追加オプション。ccxtのcreate_orderのparamにそのまま渡される引数です。  
+主にPostOnly注文を行いたい場合などに使用します。  
 * sync: bool = False  
 Trueの場合、レスポンスがあるまで関数内でブロッキングします。
 Falseの場合、レスポンスを待たずにWAIT_OPEN状態の注文オブジェクトを返却します。
@@ -199,7 +200,7 @@ liquidやbybitなどの一部の取引所では注文を行った後から、数
 * price: float = None  
 注文価格。変更しない場合省略可
 * params: dict = {}  
-追加オプション
+追加オプション。ccxtのcreate_orderのparamにそのまま渡される引数です。  
 * sync: bool = False  
 Trueの場合、レスポンスがあるまで関数内でブロッキングします。
 Falseの場合、レスポンスを待たずに関数を抜けます。この時、リクエストが返ってくるまで間

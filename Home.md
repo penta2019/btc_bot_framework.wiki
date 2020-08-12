@@ -107,7 +107,7 @@ while True:
 
 ## 注文管理
 
-### アカウントの初期化
+### アカウント管理オブジェクトの初期化
 取引所クラスを生成して、init_account()メソッドにccxt同様のフォーマットでapi_keyとapi_secretを渡します。
 この関数は内部でccxtの初期化、注文イベント用のwebsocketの認証などを行い以下の4つの変数を生成します。
 * [api](#exchangeapi)  
@@ -141,15 +141,15 @@ og.set_order_log(logging.getLogger('group_name_1'))  # 自動で注文・キャ�
 ```
 
 ### 注文
-order_groupからcreate_orderを呼び出すことで注文を行います。  
-引数は前から順に以下の通りで、sync以外の引数はすべてそのままccxtのcreate_orderに渡されます。
+指値または成行の注文を行います。特殊注文には対応していません。
 
+#### OrderGroup.create_order()  
 * type: str  
 注文タイプ。 'limit'または'market'
 * side: str  
 売買の向き。 'buy'または'sell'
 * amount: float  
-注文サイズ。
+注文サイズ。単位はccxt(取引所)の仕様に従います。
 * price: float = None  
 注文価格。(type='limit'の場合のみ)
 * params: dict = {}  
@@ -188,10 +188,12 @@ except Exception as e:
 
 
 ### 注文の変更
-liquidやbybitなどの一部の取引所では注文を行った後から、数量や指値価格を変更することができます。
+liquidやbybitなどの一部の取引所では注文を行った後から、数量や指値価格を変更することができます。  
+注文の向き(買い/売り)の変更はできません。
 
+#### OrderGroup.edit_order()
 * order: Order  
-変更したい注文オブジェクト(create_orderが返すオブジェクト)
+変更したい注文のオブジェクト(create_orderが返すオブジェクト)
 * amount: float = None  
 注文サイズ。変更しない場合省略可
 * price: float = None  
@@ -200,19 +202,31 @@ liquidやbybitなどの一部の取引所では注文を行った後から、数
 追加オプション
 * sync: bool = False  
 Trueの場合、レスポンスがあるまで関数内でブロッキングします。
-Falseの場合、レスポンスを待たずに関数を抜けます。この時、リクエストが返ってくるまで間、editingフラグがTrueになるので、重複して注文変更のリクエストを送らないように注意してください。
+Falseの場合、レスポンスを待たずに関数を抜けます。この時、リクエストが返ってくるまで間
+editingフラグがTrueになるので重複して注文変更のリクエストを送らないように注意してください。
 
+```python
+if not order.editing:
+    og.edit_order(order, price=10000)
+```
 
 取引所が注文の変更に対応しているかどうかは以下のように確認できます。
-```
+```python
 import ccxt
-ccxt.liquid().has['editOrder']
+ccxt.liquid().has['editOrder']  # Liquidの場合
 ```
 
 
 ### キャンセル
-create_orderが返す注文オブジェクトをorder_group.cancel_order()に渡します。  
-注文と同様にデフォルトでは非同期でキャンセルを行います。  
+未約定(部分約定含む)の注文のキャンセルをリクエストします。
+
+#### OrderGroup.cancel_order()
+* order: Order  
+キャンセルしたい注文のオブジェクト(create_orderが返すオブジェクト)
+* sync: bool = False  
+Trueの場合、レスポンスがあるまで関数内でブロッキングします。
+レスポンスの確認は必ずしもキャンセルの成功を保証するものではなく、取引所の仕様によります。
+
 stateはキャンセルが完了するまでの間WAIT_CANCELになり、キャンセル完了後はCANCELEDになりますが、
 「キャンセルに失敗して再度OPENになる場合」や「キャンセル完了前に全約定によりCLOSEDになる場合」があることに注意してください。
 
@@ -232,10 +246,10 @@ print(pg.pnl, pg.unrealized_pnl, pg.fee)
 ポジション情報はdecimalクラスを使って計算された浮動小数点の有効桁数内において正確な値(float)ですが、
 一方で損益(pnl)は平均約定価格を追跡して計算される値であり、サーバー側のポジション単位の計算とは異なるため正確な値ではありません。  
 また計算上の都合からposition=0である場合はaverage_price=1となることに注意してください。  
-ポジションサイズの通貨は取引所の仕様に従いますが、一方で（未実現）損益は取引所の仕様とは無関係に常にQUOTE通貨で計算されます。
+ポジションサイズの通貨は取引所の仕様に従いますが、一方で（未実現）損益は取引所の仕様とは無関係に常にQuote通貨で計算されます。
 例えば、
-* bitflyerの'FX_BTC_JPY'ではポジションはBASE通貨(BTC)、損益はQUOTE通貨(JPY)
-* bitmexの'BTC/USD'ではポジションはQUOTE通貨(USD)、損益はQUOTE通貨(USD)
+* bitflyerの'FX_BTC_JPY'ではポジションはBase通貨(BTC)、損益はQuote通貨(JPY)
+* bitmexの'BTC/USD'ではポジションはQuote通貨(USD)、損益はQuote通貨(USD)
 
 となります。
 
@@ -267,8 +281,10 @@ ogm.set_position_sync_config('FX_BTC_JPY', 0.01, 1.00)
 不要な注文を出してしまうことを防ぐための仕様です。
 
 ### 注文の速度制限
+TODO
 
 ### 注文のシミュレーション
+TODO
 
 ## 各取引所固有の仕様
 ### bitbank

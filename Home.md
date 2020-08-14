@@ -37,6 +37,11 @@ $ python3 -m samples.bitflyer.orderbook
 * 'BUY'(bitflyer), 'Buy'(bitmex), 'BUY'(binance) -> 'buy'(ccxt)
 * 'LIMIT'(bitflyer), 'Limit'(bitmex), 'LIMIT'(binance) -> 'limit'(ccxt)
 
+注文・ポジション管理周りの設計は現在のポジションの反対側注文を行った際に自動的に反対ポジションが決済されることを前提としています。  
+liquidのように注文毎に決済を行うかを指定できる場合、内部で自動的に必要なオプションを追加た上で発注が行われます。    
+取引所によっては予め反対注文の挙動を公式サイトから変更する必要がある場合があるのでご注意ください。  
+また、上記の理由によりgmocoinなど反対ポジションの自動決済をサポートしていない取引所はポジション管理・注文管理に対応していません。
+
 具体的な実装例はsamples内のファイルを参照してください。
 * samples/simple_bot.py 簡単なbot。あくまで使い方を確認する用。
 * samples/bitlyfer/trade.py 約定データを取得して表示します。

@@ -33,7 +33,7 @@ $ python3 -m samples.bitflyer.orderbook
 ## 概要
 定数値(の内部値)はccxtとの一貫性や親和性のため取引所固有の値ではなく、ccxtに準拠しています。
 * 'FX_BTC_JPY'(bitflyer) -> 'FX_BTC_JPY'(ccxt)
-* 'BTC_JPY(bitflyer) -> 'BTC/JPY'(ccxt)
+* 'BTC_JPY'(bitflyer) -> 'BTC/JPY'(ccxt)
 * 'BUY'(bitflyer), 'Buy'(bitmex), 'BUY'(binance) -> 'buy'(ccxt)
 * 'LIMIT'(bitflyer), 'Limit'(bitmex), 'LIMIT'(binance) -> 'limit'(ccxt)
 
